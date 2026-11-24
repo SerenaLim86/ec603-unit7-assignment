@@ -1,0 +1,4 @@
+-- Report B · after plan
+-- TODO: paste EXPLAIN (ANALYZE, BUFFERS) output for the after query here.
+-- Run against your own database, for example:
+--   EXPLAIN (ANALYZE, BUFFERS) <query>;
