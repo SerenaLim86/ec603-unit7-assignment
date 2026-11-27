@@ -1,4 +1,34 @@
 -- Report C · before plan
--- TODO: paste EXPLAIN (ANALYZE, BUFFERS) output for the before query here.
--- Run against your own database, for example:
---   EXPLAIN (ANALYZE, BUFFERS) <query>;
+-- Database: postgres (3,000,226 plays). Run in VS Code.
+-- Indexes on plays: plays_pkey, idx_plays_played_at (idx_plays_user_id_played_at dropped)
+--
+-- EXPLAIN (ANALYZE, BUFFERS)
+-- SELECT p.played_at, s.title
+-- FROM   plays p
+-- JOIN   songs s ON s.song_id = p.track_id
+-- WHERE  p.user_id = 1
+-- ORDER  BY p.played_at DESC
+-- LIMIT  50;
+
+Limit  (cost=0.59..516.07 rows=50 width=154) (actual time=6.414..56.813 rows=50.00 loops=1)
+  Buffers: shared hit=7055 read=299
+  ->  Nested Loop  (cost=0.59..187647.46 rows=18201 width=154) (actual time=6.411..56.798 rows=50.00 loops=1)
+        Buffers: shared hit=7055 read=299
+        ->  Index Scan Backward using idx_plays_played_at on plays p  (cost=0.43..187188.38 rows=18201 width=12) (actual time=6.032..56.219 rows=50.00 loops=1)
+              Filter: (user_id = 1)
+              Rows Removed by Filter: 7233
+              Index Searches: 1
+              Buffers: shared hit=7017 read=297
+        ->  Memoize  (cost=0.16..0.18 rows=1 width=150) (actual time=0.010..0.010 rows=1.00 loops=50)
+              Cache Key: p.track_id
+              Cache Mode: logical
+              Hits: 30  Misses: 20  Evictions: 0  Overflows: 0  Memory Usage: 3kB
+              Buffers: shared hit=38 read=2
+              ->  Index Scan using songs_pkey on songs s  (cost=0.15..0.17 rows=1 width=150) (actual time=0.022..0.022 rows=1.00 loops=20)
+                    Index Cond: (song_id = p.track_id)
+                    Index Searches: 20
+                    Buffers: shared hit=38 read=2
+Planning:
+  Buffers: shared hit=90 read=3 dirtied=1
+Planning Time: 2.208 ms
+Execution Time: 56.863 ms

@@ -1,4 +1,56 @@
 -- Report A · before plan
--- TODO: paste EXPLAIN (ANALYZE, BUFFERS) output for the before query here.
--- Run against your own database, for example:
---   EXPLAIN (ANALYZE, BUFFERS) <query>;
+-- Database: postgres (3,000,226 plays). Run in VS Code.
+-- Indexes on plays: plays_pkey, idx_plays_played_at
+--
+-- EXPLAIN (ANALYZE, BUFFERS)
+-- SELECT s.song_id, s.title, COUNT(*) AS play_count
+-- FROM   plays p
+-- JOIN   songs s ON s.song_id = p.track_id
+-- WHERE  p.user_id = 1
+--   AND  p.played_at >= '2025-01-01'
+--   AND  p.played_at <  '2026-01-01'
+-- GROUP  BY s.song_id, s.title
+-- ORDER  BY play_count DESC, s.song_id ASC
+-- LIMIT  20;
+
+Limit  (cost=45359.20..45359.25 rows=20 width=158) (actual time=110.300..110.969 rows=20.00 loops=1)
+  Buffers: shared hit=15486 read=6498
+  ->  Sort  (cost=45359.20..45360.25 rows=420 width=158) (actual time=110.298..110.966 rows=20.00 loops=1)
+        Sort Key: (count(*)) DESC, s.song_id
+        Sort Method: quicksort  Memory: 26kB
+        Buffers: shared hit=15486 read=6498
+        ->  Finalize GroupAggregate  (cost=45132.78..45348.02 rows=420 width=158) (actual time=109.947..110.953 rows=27.00 loops=1)
+              Group Key: s.song_id
+              Buffers: shared hit=15486 read=6498
+              ->  Gather Merge  (cost=45132.78..45338.78 rows=1008 width=158) (actual time=109.895..110.943 rows=81.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=15486 read=6498
+                    ->  Partial GroupAggregate  (cost=44132.75..44222.41 rows=420 width=158) (actual time=102.716..103.054 rows=27.00 loops=3)
+                          Group Key: s.song_id
+                          Buffers: shared hit=15486 read=6498
+                          ->  Merge Join  (cost=44132.75..44197.37 rows=4168 width=150) (actual time=102.668..102.945 rows=3346.67 loops=3)
+                                Merge Cond: (p.track_id = s.song_id)
+                                Buffers: shared hit=15486 read=6498
+                                ->  Sort  (cost=44100.25..44110.67 rows=4168 width=4) (actual time=102.588..102.670 rows=3346.67 loops=3)
+                                      Sort Key: p.track_id
+                                      Sort Method: quicksort  Memory: 97kB
+                                      Buffers: shared hit=15483 read=6498
+                                      Worker 0:  Sort Method: quicksort  Memory: 97kB
+                                      Worker 1:  Sort Method: quicksort  Memory: 97kB
+                                      ->  Parallel Seq Scan on plays p  (cost=0.00..43849.65 rows=4168 width=4) (actual time=0.216..102.283 rows=3346.67 loops=3)
+                                            Filter: ((played_at >= '2025-01-01 00:00:00'::timestamp without time zone) AND (played_at < '2026-01-01 00:00:00'::timestamp without time zone) AND (user_id = 1))
+                                            Rows Removed by Filter: 996729
+                                            Buffers: shared hit=15475 read=6498
+                                ->  Sort  (cost=32.50..33.55 rows=420 width=150) (actual time=0.078..0.079 rows=27.00 loops=3)
+                                      Sort Key: s.song_id
+                                      Sort Method: quicksort  Memory: 25kB
+                                      Buffers: shared hit=3
+                                      Worker 0:  Sort Method: quicksort  Memory: 25kB
+                                      Worker 1:  Sort Method: quicksort  Memory: 25kB
+                                      ->  Seq Scan on songs s  (cost=0.00..14.20 rows=420 width=150) (actual time=0.057..0.058 rows=27.00 loops=3)
+                                            Buffers: shared hit=3
+Planning:
+  Buffers: shared hit=13 dirtied=2
+Planning Time: 0.746 ms
+Execution Time: 111.097 ms

@@ -2,9 +2,11 @@
 
 ## Team
 
-- Serena Lim
-- <!-- TODO: teammate name -->
-- <!-- TODO: teammate name -->
+- Serena Lim (Current report owner)
+- Charles Thibault (teammate)
+- Joseph Fargnoli (teammate)
+
+Note: All teammates report will be different to current due to post-class analysis ad recommendation are done individually 
 
 ## Contents
 

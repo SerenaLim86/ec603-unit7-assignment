@@ -1,4 +1,45 @@
 -- Report B · before plan
--- TODO: paste EXPLAIN (ANALYZE, BUFFERS) output for the before query here.
--- Run against your own database, for example:
---   EXPLAIN (ANALYZE, BUFFERS) <query>;
+-- Database: postgres (3,000,226 plays). Run in VS Code.
+-- Indexes on plays: plays_pkey, idx_plays_played_at (plain), idx_plays_user_id_played_at
+--
+-- EXPLAIN (ANALYZE, BUFFERS)
+-- SELECT a.account_id, a.name,
+--        ROUND(SUM(p.play_duration_seconds) / 60.0, 1) AS minutes
+-- FROM   accounts a
+-- JOIN   plays p ON p.user_id = a.account_id
+-- WHERE  DATE(p.played_at) BETWEEN '2025-12-01' AND '2025-12-31'
+-- GROUP  BY a.account_id, a.name
+-- ORDER  BY minutes DESC NULLS LAST, a.account_id ASC
+-- LIMIT  20;
+
+
+Limit  (cost=51860.35..51860.40 rows=20 width=50) (actual time=101.268..101.285 rows=20.00 loops=1)
+  Buffers: shared hit=16916 read=6578
+  ->  Sort  (cost=51860.35..51897.86 rows=15001 width=50) (actual time=101.267..101.283 rows=20.00 loops=1)
+        Sort Key: (round(((sum(p.play_duration_seconds))::numeric / 60.0), 1)) DESC NULLS LAST, a.account_id
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=16916 read=6578
+        ->  HashAggregate  (cost=51198.66..51461.18 rows=15001 width=50) (actual time=93.696..98.602 rows=41767.00 loops=1)
+              Group Key: a.account_id
+              Batches: 1  Memory Usage: 3353kB
+              Buffers: shared hit=16916 read=6578
+              ->  Gather  (cost=2632.27..51123.66 rows=15001 width=22) (actual time=17.913..73.608 rows=122930.00 loops=1)
+                    Workers Planned: 2
+                    Workers Launched: 2
+                    Buffers: shared hit=16916 read=6578
+                    ->  Hash Join  (cost=1632.27..48623.56 rows=6250 width=22) (actual time=14.960..77.201 rows=40976.67 loops=3)
+                          Hash Cond: (p.user_id = a.account_id)
+                          Buffers: shared hit=16916 read=6578
+                          ->  Parallel Seq Scan on plays p  (cost=0.00..46974.88 rows=6250 width=8) (actual time=0.157..52.989 rows=40976.67 loops=3)
+                                Filter: ((date(played_at) >= '2025-12-01'::date) AND (date(played_at) <= '2025-12-31'::date))
+                                Rows Removed by Filter: 959099
+                                Buffers: shared hit=15395 read=6578
+                          ->  Hash  (cost=1007.12..1007.12 rows=50012 width=18) (actual time=14.631..14.631 rows=50012.00 loops=3)
+                                Buckets: 65536  Batches: 1  Memory Usage: 2994kB
+                                Buffers: shared hit=1521
+                                ->  Seq Scan on accounts a  (cost=0.00..1007.12 rows=50012 width=18) (actual time=0.068..6.122 rows=50012.00 loops=3)
+                                      Buffers: shared hit=1521
+Planning:
+  Buffers: shared hit=32 read=7
+Planning Time: 2.901 ms
+Execution Time: 101.543 ms

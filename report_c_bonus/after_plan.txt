@@ -1,4 +1,63 @@
 -- Report C · after plan
--- TODO: paste EXPLAIN (ANALYZE, BUFFERS) output for the after query here.
--- Run against your own database, for example:
---   EXPLAIN (ANALYZE, BUFFERS) <query>;
+-- Database: postgres (3,000,226 plays). Run in VS Code.
+-- Indexes on plays: plays_pkey, idx_plays_played_at, idx_plays_user_id_played_at
+--
+-- EXPLAIN (ANALYZE, BUFFERS)
+-- SELECT p.played_at, s.title
+-- FROM   plays p
+-- JOIN   songs s ON s.song_id = p.track_id
+-- WHERE  p.user_id = 1
+-- ORDER  BY p.played_at DESC
+-- LIMIT  50;
+
+-- ---------------------------------------------------------------------------
+-- Run 1: right after CREATE INDEX idx_plays_user_id_played_at
+-- ---------------------------------------------------------------------------
+Limit  (cost=0.59..3.72 rows=50 width=154) (actual time=1.539..1.580 rows=50.00 loops=1)
+  Buffers: shared hit=41 read=3
+  ->  Nested Loop  (cost=0.59..1233.70 rows=19701 width=154) (actual time=1.536..1.575 rows=50.00 loops=1)
+        Buffers: shared hit=41 read=3
+        ->  Index Only Scan Backward using idx_plays_user_id_played_at on plays p  (cost=0.43..737.20 rows=19701 width=12) (actual time=1.488..1.497 rows=50.00 loops=1)
+              Index Cond: (user_id = 1)
+              Heap Fetches: 0
+              Index Searches: 1
+              Buffers: shared hit=1 read=3
+        ->  Memoize  (cost=0.16..0.18 rows=1 width=150) (actual time=0.001..0.001 rows=1.00 loops=50)
+              Cache Key: p.track_id
+              Cache Mode: logical
+              Hits: 30  Misses: 20  Evictions: 0  Overflows: 0  Memory Usage: 3kB
+              Buffers: shared hit=40
+              ->  Index Scan using songs_pkey on songs s  (cost=0.15..0.17 rows=1 width=150) (actual time=0.002..0.002 rows=1.00 loops=20)
+                    Index Cond: (song_id = p.track_id)
+                    Index Searches: 20
+                    Buffers: shared hit=40
+Planning:
+  Buffers: shared hit=34 read=1 dirtied=3
+Planning Time: 1.838 ms
+Execution Time: 1.644 ms
+
+-- ---------------------------------------------------------------------------
+-- Run 2: after VACUUM ANALYZE plays
+-- ---------------------------------------------------------------------------
+Limit  (cost=0.59..3.72 rows=50 width=154) (actual time=0.684..0.733 rows=50.00 loops=1)
+  Buffers: shared hit=41 read=3
+  ->  Nested Loop  (cost=0.59..1358.66 rows=21702 width=154) (actual time=0.682..0.727 rows=50.00 loops=1)
+        Buffers: shared hit=41 read=3
+        ->  Index Only Scan Backward using idx_plays_user_id_played_at on plays p  (cost=0.43..812.21 rows=21702 width=12) (actual time=0.644..0.654 rows=50.00 loops=1)
+              Index Cond: (user_id = 1)
+              Heap Fetches: 0
+              Index Searches: 1
+              Buffers: shared hit=1 read=3
+        ->  Memoize  (cost=0.16..0.18 rows=1 width=150) (actual time=0.001..0.001 rows=1.00 loops=50)
+              Cache Key: p.track_id
+              Cache Mode: logical
+              Hits: 30  Misses: 20  Evictions: 0  Overflows: 0  Memory Usage: 3kB
+              Buffers: shared hit=40
+              ->  Index Scan using songs_pkey on songs s  (cost=0.15..0.17 rows=1 width=150) (actual time=0.002..0.002 rows=1.00 loops=20)
+                    Index Cond: (song_id = p.track_id)
+                    Index Searches: 20
+                    Buffers: shared hit=40
+Planning:
+  Buffers: shared hit=15
+Planning Time: 0.344 ms
+Execution Time: 0.810 ms
